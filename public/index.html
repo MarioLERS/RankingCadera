@@ -67,6 +67,8 @@
       <h2 id="titulo-portero">Portero</h2>
       <label for="p-foto">Foto oficial</label>
       <div class="foto-previa"><img id="p-previa" alt="Vista previa de la foto" hidden><input id="p-foto" type="file" accept="image/*"></div>
+      <button type="button" class="camara" data-camara="p-camara">Hacer foto con la cámara</button>
+      <input id="p-camara" type="file" accept="image/*" capture="environment" hidden>
       <label for="p-nombre">Nombre</label>
       <input id="p-nombre" required maxlength="60" autocomplete="off">
       <label for="p-categoria">Categoría</label>
@@ -92,6 +94,8 @@
       <div id="m-bloque-foto">
         <label for="m-foto">Foto de la medición (no se sube ni se guarda)</label>
         <input id="m-foto" type="file" accept="image/*" aria-describedby="m-lectura">
+        <button type="button" class="camara" data-camara="m-camara">Hacer foto con la cámara</button>
+        <input id="m-camara" type="file" accept="image/*" capture="environment" hidden>
       </div>
       <div class="lectura"><img id="m-recorte" alt="Recuadro azul detectado" hidden><p id="m-lectura" role="status"></p></div>
       <canvas id="m-medidor" class="medidor" tabindex="0" hidden

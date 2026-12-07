@@ -288,7 +288,11 @@ function conectarEventos() {
   });
 
   $('#p-categoria').addEventListener('change', e => { $('#p-sexo').value = SEXOS[sexoDe(e.target.value)] ?? ''; });
-  $('#p-foto').addEventListener('change', async e => {
+  // La camara usa su propio selector; despues se trata igual que una foto de la galeria.
+  for (const b of document.querySelectorAll('[data-camara]')) {
+    b.addEventListener('click', () => { const i = $(`#${b.dataset.camara}`); i.value = ''; i.click(); });
+  }
+  const ponerFoto = async e => {
     if (!e.target.files[0]) return;
     try {
       fotoNueva = await reducirFoto(e.target.files[0]);
@@ -298,7 +302,8 @@ function conectarEventos() {
     } catch {
       $('#form-portero .error').textContent = 'No puedo abrir esa imagen. Prueba con un JPG o PNG.';
     }
-  });
+  };
+  for (const id of ['#p-foto', '#p-camara']) $(id).addEventListener('change', ponerFoto);
   $('#form-portero').addEventListener('submit', e => {
     e.preventDefault();
     enviar(e.target, () => {
@@ -311,7 +316,13 @@ function conectarEventos() {
     });
   });
 
-  $('#m-foto').addEventListener('change', e => e.target.files[0] && leerFoto(e.target.files[0]));
+  for (const id of ['#m-foto', '#m-camara']) {
+    $(id).addEventListener('change', e => {
+      if (!e.target.files[0]) return;
+      if (id === '#m-camara') $('#m-foto').value = '';   // que no quede el nombre de otra foto
+      leerFoto(e.target.files[0]);
+    });
+  }
   $('#form-medicion').addEventListener('submit', e => {
     e.preventDefault();
     enviar(e.target, () => {

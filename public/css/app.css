@@ -92,6 +92,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2 { font-size: 20px; line-height: 1.25; }
 dialog h3 { font-size: 15px; margin: 18px 0 8px; }
 .botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.camara { width: 100%; margin-top: 8px; }
 .foto-previa { display: flex; align-items: center; gap: 12px; }
 .foto-previa img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; }
 .lectura { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--muted); }
