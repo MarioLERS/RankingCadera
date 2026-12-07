@@ -4,7 +4,7 @@ Web estática. Los porteros consultan con un código común; solo el entrenador 
 
 ## Probar sin Firebase
 
-    python -m http.server 8765
+    python -m http.server 8765 --directory public
 
 Abrir `http://localhost:8765/?demo`. Los datos son inventados y se pierden al recargar.
 El código puede ser cualquiera; "Soy el entrenador" acepta cualquier email y contraseña.
@@ -19,8 +19,16 @@ El código puede ser cualquiera; "Soy el entrenador" acepta cualquier email y co
 4. Copia el **UID** de cada uno de los dos usuarios.
 5. **Firestore Database** > Crear base de datos > modo producción > ubicación europea.
 6. Firestore > Reglas: pega `firestore.rules`, cambia `UID_ADMIN` y `UID_PORTEROS` por los UID y publica.
-7. Configuración del proyecto > Tus apps > Web (`</>`): copia `apiKey`, `authDomain`, `projectId` y `appId` en `js/config.js`.
-8. Authentication > Settings > Dominios autorizados: añade `TU_USUARIO.github.io`.
+7. Configuración del proyecto > Tus apps > Web (`</>`): copia `apiKey`, `authDomain`, `projectId` y `appId` en `public/js/config.js`.
+
+## Publicar
+
+La web está en https://rankingmovilidad.web.app (solo se sube la carpeta `public/`).
+
+    npx firebase-tools login
+    npx firebase-tools deploy --only hosting
+
+## Cuentas
 
 Para cambiar el código común: borra el usuario de porteros, créalo de nuevo y pon su nuevo UID en las reglas.
 
