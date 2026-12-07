@@ -60,7 +60,7 @@ function pintar() {
       ? [h('strong', {}, grados(s.actual)), mejora(s.mejoraAnterior)]
       : [h('strong', {}, mejora(orden === 'primera' ? s.mejoraPrimera : s.mejoraAnterior)),
         h('span', { className: 'igual' }, grados(s.actual))];
-    return h('li', {}, h('button', { type: 'button', className: 'fila', onclick: () => abrirFicha(portero.id) },
+    return h('li', { className: pos <= 3 && pos !== null ? `podio puesto-${pos}` : '' }, h('button', { type: 'button', className: 'fila', onclick: () => abrirFicha(portero.id) },
       h('span', { className: 'pos' }, pos === null ? '—' : String(pos)),
       avatar(portero),
       h('span', { className: 'quien' },

@@ -133,3 +133,18 @@ dialog h3 { font-size: 15px; margin: 18px 0 8px; }
   .fila { grid-template-columns: 20px 48px minmax(0, 1fr) auto; }
   .compas { display: none; }
 }
+
+/* Podio: oro, plata y bronce segun la posicion dentro de los filtros activos. */
+.puesto-1 { --medalla: #f2bd1d; --fondo: #fff5d1; }
+.puesto-2 { --medalla: #aab4c2; --fondo: #e9edf3; }
+.puesto-3 { --medalla: #cd8243; --fondo: #fbe8d8; }
+.podio { background: var(--fondo); }
+.podio:first-child { border-radius: 7px 7px 0 0; }
+.podio:last-child { border-radius: 0 0 7px 7px; }
+.podio .pos {
+  display: grid; place-items: center; justify-self: center; width: 28px; height: 28px; margin-inline: -4px;
+  border-radius: 50%; background: var(--medalla); color: var(--text); font-size: 15px;
+}
+.podio .avatar { box-shadow: 0 0 0 2px var(--medalla); }
+.podio .igual { color: #4a4e55; }
+@media (hover: hover) { .podio .fila:hover { background: rgb(255 255 255 / .35); } }
