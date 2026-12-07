@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Sustituye por los UID reales (Authentication > Users).
+    function esAdmin() { return request.auth != null && request.auth.uid == 'UID_ADMIN'; }
+    function esPorteros() { return request.auth != null && request.auth.uid == 'UID_PORTEROS'; }
+
+    match /porteros/{id} {
+      allow read: if esAdmin() || esPorteros();
+      allow write: if esAdmin();
+    }
+  }
+}

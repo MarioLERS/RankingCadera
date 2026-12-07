@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <title>Ranking de movilidad de cadera Dominicos 26-27</title>
+  <link rel="icon" href="escudo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="acceso" class="acceso" hidden>
+    <img src="escudo.png" alt="Escudo del Balonmano Dominicos Zaragoza" width="120" height="126">
+    <h1>Ranking de movilidad de cadera<br>Dominicos 26-27</h1>
+    <form id="form-codigo">
+      <label for="codigo">Código de acceso</label>
+      <input id="codigo" type="password" autocomplete="current-password" required>
+      <button class="primario">Entrar</button>
+    </form>
+    <form id="form-admin" hidden>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="clave">Contraseña</label>
+      <input id="clave" type="password" autocomplete="current-password" required>
+      <button class="primario">Entrar como entrenador</button>
+    </form>
+    <p id="error-acceso" class="error" role="alert"></p>
+    <button type="button" id="cambiar-acceso" class="enlace">Soy el entrenador</button>
+  </main>
+
+  <div id="app" hidden>
+    <header class="cabecera">
+      <img src="escudo.png" alt="" width="40" height="42">
+      <h1>Ranking de movilidad de cadera <span>Dominicos 26-27</span></h1>
+      <button type="button" id="salir" class="enlace">Salir</button>
+    </header>
+    <main class="contenido">
+      <div id="acciones" class="acciones" hidden>
+        <button type="button" id="nueva-medicion" class="primario">Nueva medición</button>
+        <button type="button" id="nuevo-portero">Nuevo portero</button>
+      </div>
+      <div class="ordenes" role="group" aria-label="Ordenar por">
+        <button type="button" data-orden="actual" aria-pressed="true">Apertura</button>
+        <button type="button" data-orden="primera" aria-pressed="false">Mejora desde la primera</button>
+        <button type="button" data-orden="anterior" aria-pressed="false">Mejora desde la última</button>
+      </div>
+      <div class="filtros">
+        <select id="f-categoria" aria-label="Categoría"><option value="">Categoría</option></select>
+        <select id="f-equipo" aria-label="Equipo"><option value="">Equipo</option></select>
+        <select id="f-sexo" aria-label="Sexo">
+          <option value="">Sexo</option><option value="M">Masculino</option><option value="F">Femenino</option>
+        </select>
+      </div>
+      <p id="estado" class="estado" role="status">Cargando…</p>
+      <ol id="lista" class="lista"></ol>
+    </main>
+  </div>
+
+  <dialog id="ficha" aria-labelledby="ficha-nombre"></dialog>
+
+  <dialog id="dlg-portero" aria-labelledby="titulo-portero">
+    <form id="form-portero">
+      <h2 id="titulo-portero">Portero</h2>
+      <label for="p-foto">Foto oficial</label>
+      <div class="foto-previa"><img id="p-previa" alt="Vista previa de la foto" hidden><input id="p-foto" type="file" accept="image/*"></div>
+      <label for="p-nombre">Nombre</label>
+      <input id="p-nombre" required maxlength="60" autocomplete="off">
+      <label for="p-categoria">Categoría</label>
+      <select id="p-categoria" required><option value="">Elige categoría</option></select>
+      <label for="p-equipo">Equipo</label>
+      <input id="p-equipo" list="equipos" required maxlength="40" autocomplete="off">
+      <datalist id="equipos"></datalist>
+      <label for="p-sexo">Sexo (según la categoría)</label>
+      <input id="p-sexo" readonly tabindex="-1">
+      <p class="error" role="alert"></p>
+      <div class="botones">
+        <button type="button" data-cerrar>Cancelar</button>
+        <button class="primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-medicion" aria-labelledby="titulo-medicion">
+    <form id="form-medicion">
+      <h2 id="titulo-medicion">Medición</h2>
+      <label for="m-portero">Portero</label>
+      <select id="m-portero" required></select>
+      <div id="m-bloque-foto">
+        <label for="m-foto">Foto de la medición (no se sube ni se guarda)</label>
+        <input id="m-foto" type="file" accept="image/*" aria-describedby="m-lectura">
+      </div>
+      <div class="lectura"><img id="m-recorte" alt="Recuadro azul detectado" hidden><p id="m-lectura" role="status"></p></div>
+      <label for="m-angulo">Ángulo de apertura (grados)</label>
+      <input id="m-angulo" inputmode="decimal" required autocomplete="off">
+      <label for="m-fecha">Fecha</label>
+      <input id="m-fecha" type="date" required>
+      <p class="error" role="alert"></p>
+      <div class="botones">
+        <button type="button" data-cerrar>Cancelar</button>
+        <button class="primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

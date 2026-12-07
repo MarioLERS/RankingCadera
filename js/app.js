@@ -1,0 +1,339 @@
+import { crearStore, esDemo } from './store.js';
+import { CATEGORIAS, sexoDe, stats, ranking, ordenarMediciones } from './ranking.js';
+import { leerAngulo } from './ocr.js';
+import { compas, grafico } from './chart.js';
+
+const $ = s => document.querySelector(s);
+const SEXOS = { M: 'Masculino', F: 'Femenino' };
+
+// Los textos entran siempre como texto, nunca como HTML.
+function h(tag, props = {}, ...hijos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k in e) e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...hijos.filter(x => x !== null && x !== false));
+  return e;
+}
+
+const numero = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const grados = n => (n === null ? '—' : `${numero.format(n)}°`);
+const fechaLarga = f => new Date(`${f}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+const fechaCorta = f => new Date(`${f}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+const hoy = () => new Date().toLocaleDateString('sv-SE');
+
+function mejora(n) {
+  if (n === null) return h('span', { className: 'igual' }, '—');
+  const clase = n > 0 ? 'sube' : n < 0 ? 'baja' : 'igual';
+  return h('span', { className: clase }, `${n > 0 ? '+' : ''}${grados(n)}`);
+}
+
+function avatar(p) {
+  if (p.foto) return h('img', { className: 'avatar', src: p.foto, alt: '' });
+  const iniciales = p.nombre.split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+  return h('span', { className: 'avatar', 'aria-hidden': 'true' }, iniciales);
+}
+
+let store, porteros = [], admin = false, orden = 'actual', dejarDeEscuchar = null, fichaId = null, cargado = false;
+const filtros = { categoria: '', equipo: '', sexo: '' };
+
+// ---------- Ranking ----------
+function pintar() {
+  const equipos = [...new Set(porteros.map(p => p.equipo))].sort((a, b) => a.localeCompare(b, 'es'));
+  if (cargado && filtros.equipo && !equipos.includes(filtros.equipo)) filtros.equipo = '';
+  $('#f-equipo').replaceChildren(h('option', { value: '' }, 'Equipo'), ...equipos.map(e => h('option', { value: e }, e)));
+  $('#f-equipo').value = filtros.equipo;
+  $('#equipos').replaceChildren(...equipos.map(e => h('option', { value: e })));
+
+  const filas = ranking(porteros, orden, filtros);
+  $('#estado').textContent = !cargado ? 'Cargando…'
+    : porteros.length === 0 ? (admin ? 'Todavía no hay porteros. Empieza con «Nuevo portero».' : 'Todavía no hay porteros.')
+    : filas.length === 0 ? 'Ningún portero con estos filtros.' : '';
+  $('#nueva-medicion').disabled = porteros.length === 0;
+
+  $('#lista').replaceChildren(...filas.map(({ pos, portero, stats: s }) => {
+    const cifras = orden === 'actual'
+      ? [h('strong', {}, grados(s.actual)), mejora(s.mejoraAnterior)]
+      : [h('strong', {}, mejora(orden === 'primera' ? s.mejoraPrimera : s.mejoraAnterior)),
+        h('span', { className: 'igual' }, grados(s.actual))];
+    return h('li', {}, h('button', { type: 'button', className: 'fila', onclick: () => abrirFicha(portero.id) },
+      h('span', { className: 'pos' }, pos === null ? '—' : String(pos)),
+      avatar(portero),
+      h('span', { className: 'quien' },
+        h('b', {}, portero.nombre),
+        h('small', {}, CATEGORIAS[portero.categoria] ?? portero.categoria)),
+      s.actual === null ? h('span', { className: 'compas' }) : compas(s.actual),
+      h('span', { className: 'cifras' }, ...cifras)));
+  }));
+
+  if ($('#ficha').open) pintarFicha();
+}
+
+// ---------- Ficha ----------
+function abrirFicha(id) {
+  fichaId = id;
+  pintarFicha();
+  $('#ficha').showModal();
+  $('#ficha').scrollTop = 0;
+}
+
+function pintarFicha() {
+  const p = porteros.find(x => x.id === fichaId);
+  if (!p) return $('#ficha').close();
+  const s = stats(p);
+  const mediciones = ordenarMediciones(p.mediciones);
+  const dato = (titulo, valor) => h('div', {}, h('small', {}, titulo), h('strong', {}, valor));
+
+  const partes = [
+    h('div', { className: 'ficha-cabecera' },
+      avatar(p),
+      h('div', {},
+        h('h2', { id: 'ficha-nombre' }, p.nombre),
+        h('p', {}, CATEGORIAS[p.categoria] ?? p.categoria),
+        h('p', {}, `Equipo: ${p.equipo}`)),
+      h('button', { type: 'button', onclick: () => $('#ficha').close() }, 'Cerrar')),
+    h('div', { className: 'resumen' },
+      dato('Apertura', grados(s.actual)),
+      dato('Mejora desde la primera', mejora(s.mejoraPrimera)),
+      dato('Mejora desde la última', mejora(s.mejoraAnterior))),
+    mediciones.length ? grafico(mediciones, grados, fechaCorta) : h('p', { className: 'estado' }, 'Sin mediciones todavía.'),
+    mediciones.length > 0 && h('h3', {}, 'Historial'),
+    h('ol', { className: 'historial' }, ...[...mediciones].reverse().map(m => h('li', {},
+      h('time', { dateTime: m.fecha }, fechaLarga(m.fecha)),
+      h('b', {}, grados(m.angulo)),
+      admin && h('button', { type: 'button', onclick: () => abrirMedicion(p.id, m) }, 'Editar'),
+      admin && h('button', { type: 'button', className: 'peligro', onclick: () => borrarMedicion(p, m) }, 'Borrar')))),
+    admin && h('div', { className: 'botones' },
+      h('button', { type: 'button', className: 'peligro', onclick: () => borrarPortero(p) }, 'Borrar portero'),
+      h('button', { type: 'button', onclick: () => abrirPortero(p) }, 'Editar datos'),
+      h('button', { type: 'button', className: 'primario', onclick: () => abrirMedicion(p.id) }, 'Añadir medición')),
+  ];
+  $('#ficha').replaceChildren(...partes.filter(Boolean));
+}
+
+const fallo = () => alert('No se ha podido guardar el cambio. Comprueba la conexión e inténtalo de nuevo.');
+
+function borrarMedicion(p, m) {
+  if (confirm(`¿Borrar la medición de ${grados(m.angulo)} del ${fechaLarga(m.fecha)} de ${p.nombre}?`)) {
+    store.borrarMedicion(p.id, m.id).catch(fallo);
+  }
+}
+
+function borrarPortero(p) {
+  if (confirm(`¿Borrar a ${p.nombre} y todas sus mediciones? No se puede deshacer.`)) {
+    store.borrarPortero(p.id).then(() => $('#ficha').close()).catch(fallo);
+  }
+}
+
+// ---------- Formularios ----------
+async function enviar(form, tarea) {
+  const boton = form.querySelector('button.primario');
+  const error = form.querySelector('.error');
+  error.textContent = '';
+  boton.disabled = true;
+  try {
+    await tarea();
+    form.closest('dialog').close();
+  } catch (e) {
+    if (!e.visible) console.error(e);
+    error.textContent = e.visible ? e.message : 'No se ha podido guardar. Comprueba la conexión e inténtalo de nuevo.';
+  } finally {
+    boton.disabled = false;
+  }
+}
+const aviso = mensaje => Object.assign(new Error(mensaje), { visible: true });
+
+let editandoPortero = null, fotoNueva = null;
+function abrirPortero(p = null) {
+  editandoPortero = p;
+  fotoNueva = null;
+  $('#form-portero').reset();
+  $('#form-portero .error').textContent = '';
+  $('#titulo-portero').textContent = p ? 'Editar portero' : 'Nuevo portero';
+  $('#p-nombre').value = p?.nombre ?? '';
+  $('#p-categoria').value = p?.categoria ?? '';
+  $('#p-equipo').value = p?.equipo ?? '';
+  $('#p-sexo').value = SEXOS[sexoDe(p?.categoria)] ?? '';
+  $('#p-previa').hidden = !p?.foto;
+  if (p?.foto) $('#p-previa').src = p.foto;
+  $('#dlg-portero').showModal();
+}
+
+// Recorte cuadrado de 400 px, algo hacia arriba para no cortar la cara.
+async function reducirFoto(archivo) {
+  const img = await createImageBitmap(archivo);
+  const lado = Math.min(img.width, img.height);
+  const c = h('canvas', { width: 400, height: 400 });
+  c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) * 0.2, lado, lado, 0, 0, 400, 400);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+
+let lecturaActual = 0;
+let editandoMedicion = null;
+function abrirMedicion(porteroId = '', m = null) {
+  editandoMedicion = m;
+  lecturaActual++;
+  $('#form-medicion').reset();
+  $('#form-medicion .error').textContent = '';
+  $('#form-medicion button.primario').disabled = false;
+  $('#titulo-medicion').textContent = m ? 'Editar medición' : 'Nueva medición';
+  const lista = [...porteros].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  $('#m-portero').replaceChildren(h('option', { value: '' }, 'Elige portero'),
+    ...lista.map(p => h('option', { value: p.id }, `${p.nombre} (${p.categoria})`)));
+  $('#m-portero').value = porteroId;
+  $('#m-portero').disabled = !!m;
+  $('#m-bloque-foto').hidden = !!m;
+  $('#m-recorte').hidden = true;
+  $('#m-lectura').textContent = '';
+  $('#m-angulo').value = m ? numero.format(m.angulo) : '';
+  $('#m-fecha').value = m?.fecha ?? hoy();
+  $('#dlg-medicion').showModal();
+}
+
+async function leerFoto(archivo) {
+  const turno = ++lecturaActual;
+  const boton = $('#form-medicion button.primario');
+  boton.disabled = true;
+  $('#m-angulo').value = '';
+  $('#m-recorte').hidden = true;
+  $('#m-lectura').textContent = 'Leyendo la foto…';
+  let resultado = null;
+  try { resultado = await leerAngulo(archivo); } catch (e) { console.error(e); }
+  if (turno !== lecturaActual) return;
+  boton.disabled = false;
+  if (resultado?.recorte) {
+    $('#m-recorte').src = resultado.recorte;
+    $('#m-recorte').hidden = false;
+  }
+  if (resultado?.angulo != null) {
+    $('#m-angulo').value = numero.format(resultado.angulo);
+    $('#m-lectura').textContent = 'Comprueba que la cifra coincide antes de guardar.';
+  } else {
+    $('#m-lectura').textContent = resultado && !resultado.recorte
+      ? 'No encuentro el recuadro azul. Escribe la cifra a mano.'
+      : 'No he podido leer la cifra. Escríbela a mano.';
+  }
+}
+
+// ---------- Arranque ----------
+function conectarEventos() {
+  for (const [v, t] of Object.entries(CATEGORIAS)) {
+    $('#f-categoria').append(h('option', { value: v }, t));
+    $('#p-categoria').append(h('option', { value: v }, t));
+  }
+  for (const boton of document.querySelectorAll('[data-orden]')) {
+    boton.addEventListener('click', () => {
+      orden = boton.dataset.orden;
+      for (const b of document.querySelectorAll('[data-orden]')) b.setAttribute('aria-pressed', String(b === boton));
+      pintar();
+    });
+  }
+  for (const campo of ['categoria', 'equipo', 'sexo']) {
+    $(`#f-${campo}`).addEventListener('change', e => { filtros[campo] = e.target.value; pintar(); });
+  }
+  for (const b of document.querySelectorAll('[data-cerrar]')) b.addEventListener('click', () => b.closest('dialog').close());
+  $('#dlg-medicion').addEventListener('close', () => lecturaActual++);
+
+  $('#nuevo-portero').addEventListener('click', () => abrirPortero());
+  $('#nueva-medicion').addEventListener('click', () => abrirMedicion());
+  $('#salir').addEventListener('click', () => store.salir());
+
+  $('#cambiar-acceso').addEventListener('click', () => {
+    const aAdmin = $('#form-admin').hidden;
+    $('#form-admin').hidden = !aAdmin;
+    $('#form-codigo').hidden = aAdmin;
+    $('#cambiar-acceso').textContent = aAdmin ? 'Soy portero' : 'Soy el entrenador';
+    $('#error-acceso').textContent = '';
+  });
+  const entrar = async (accion, mensaje) => {
+    $('#error-acceso').textContent = '';
+    try { await accion(); } catch (e) {
+      console.error(e);
+      $('#error-acceso').textContent =
+        e.code === 'auth/network-request-failed' ? 'Sin conexión. Inténtalo de nuevo.'
+        : e.code === 'auth/too-many-requests' ? 'Demasiados intentos. Espera unos minutos.' : mensaje;
+    }
+  };
+  $('#form-codigo').addEventListener('submit', e => {
+    e.preventDefault();
+    entrar(() => store.entrarCodigo($('#codigo').value.trim()), 'Código incorrecto.');
+  });
+  $('#form-admin').addEventListener('submit', e => {
+    e.preventDefault();
+    entrar(() => store.entrarAdmin($('#email').value.trim(), $('#clave').value), 'Email o contraseña incorrectos.');
+  });
+
+  $('#p-categoria').addEventListener('change', e => { $('#p-sexo').value = SEXOS[sexoDe(e.target.value)] ?? ''; });
+  $('#p-foto').addEventListener('change', async e => {
+    if (!e.target.files[0]) return;
+    try {
+      fotoNueva = await reducirFoto(e.target.files[0]);
+      $('#p-previa').src = fotoNueva;
+      $('#p-previa').hidden = false;
+      $('#form-portero .error').textContent = '';
+    } catch {
+      $('#form-portero .error').textContent = 'No puedo abrir esa imagen. Prueba con un JPG o PNG.';
+    }
+  });
+  $('#form-portero').addEventListener('submit', e => {
+    e.preventDefault();
+    enviar(e.target, () => {
+      const nombre = $('#p-nombre').value.trim(), equipo = $('#p-equipo').value.trim();
+      if (!nombre || !equipo) throw aviso('Escribe el nombre y el equipo.');
+      return store.guardarPortero({
+        id: editandoPortero?.id, nombre, equipo,
+        categoria: $('#p-categoria').value, foto: fotoNueva ?? editandoPortero?.foto ?? '',
+      });
+    });
+  });
+
+  $('#m-foto').addEventListener('change', e => e.target.files[0] && leerFoto(e.target.files[0]));
+  $('#form-medicion').addEventListener('submit', e => {
+    e.preventDefault();
+    enviar(e.target, () => {
+      const texto = $('#m-angulo').value.trim().replace('°', '').replace(',', '.');
+      const angulo = Math.round(Number(texto) * 10) / 10;
+      if (!texto || !(angulo > 0 && angulo <= 180)) throw aviso('El ángulo tiene que estar entre 0 y 180.');
+      const nueva = { angulo, fecha: $('#m-fecha').value };
+      return store.guardarMedicion($('#m-portero').value, editandoMedicion ? { ...editandoMedicion, ...nueva } : nueva);
+    });
+  });
+}
+
+function alCambiarSesion(sesion) {
+  dejarDeEscuchar?.();
+  dejarDeEscuchar = null;
+  porteros = [];
+  cargado = false;
+  admin = !!sesion?.admin;
+  $('#acceso').hidden = !!sesion;
+  $('#app').hidden = !sesion;
+  $('#acciones').hidden = !admin;
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  if (!sesion) {
+    $('#form-codigo').reset();
+    $('#form-admin').reset();
+    return;
+  }
+  pintar();
+  dejarDeEscuchar = store.escuchar(
+    datos => { porteros = datos; cargado = true; pintar(); },
+    e => { console.error(e); $('#estado').textContent = 'No se pueden cargar los datos. Recarga la página.'; });
+}
+
+conectarEventos();
+if (esDemo) document.title = `[demo] ${document.title}`;
+try {
+  store = await crearStore();
+  store.alCambiarSesion(alCambiarSesion);
+} catch (e) {
+  console.error(e);
+  $('#acceso').hidden = false;
+  $('#form-codigo').hidden = true;
+  $('#cambiar-acceso').hidden = true;
+  $('#error-acceso').textContent = e.message === 'sin-configurar'
+    ? 'Falta conectar Firebase (ver README). Para probar la web sin él, añade ?demo a la dirección.'
+    : 'No se puede conectar. Comprueba la conexión y recarga.';
+}
