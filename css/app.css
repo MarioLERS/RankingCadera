@@ -105,7 +105,7 @@ dialog h3 { font-size: 15px; margin: 18px 0 8px; }
 .resumen { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0; border-block: 1px solid var(--border); }
 .resumen div { padding: 10px 4px; text-align: center; }
 .resumen div + div { border-left: 1px solid var(--border); }
-.resumen small { display: block; color: var(--muted); font-size: 12px; line-height: 1.25; min-height: 30px; }
+.resumen small { display: block; color: var(--muted); font-size: 12px; line-height: 1.25; min-height: 45px; }
 .resumen strong { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .grafico { display: block; width: 100%; height: auto; }
 .grafico text { fill: var(--muted); font-size: 11px; }
