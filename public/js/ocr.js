@@ -5,7 +5,7 @@ export function parseAngulo(texto) {
   const m = String(texto).match(/(?<!\d)(\d{2,3})[.,](\d)(?!\d)/);
   if (!m) return null;
   const n = Number(`${m[1]}.${m[2]}`);
-  return n <= 180 ? n : null;
+  return n <= 270 ? n : null;
 }
 
 const esAzul = (r, g, b) => b > 170 && r < 120 && g > 70 && g < 180 && b - r > 90;

@@ -317,7 +317,7 @@ function conectarEventos() {
     enviar(e.target, () => {
       const texto = $('#m-angulo').value.trim().replace('°', '').replace(',', '.');
       const grados = Math.round(Number(texto) * 10) / 10;
-      if (!texto || !(grados > 0 && grados <= 180)) throw aviso('El ángulo tiene que estar entre 0 y 180.');
+      if (!texto || !(grados > 0 && grados <= 270)) throw aviso('El ángulo tiene que estar entre 0 y 270.');
       const nueva = { angulo: grados, fecha: $('#m-fecha').value };
       return store.guardarMedicion($('#m-portero').value, editandoMedicion ? { ...editandoMedicion, ...nueva } : nueva);
     });

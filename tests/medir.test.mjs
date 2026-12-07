@@ -11,6 +11,13 @@ test('angulo entre tres puntos, con el vertice en medio', () => {
   cerca(angulo(p(0, 10), p(100, 0), p(200, 10)), 180 - 2 * Math.atan(0.1) * 180 / Math.PI, 1e-9);
 });
 
+test('mide siempre el angulo inferior, tambien por encima de 180', () => {
+  // extremos mas altos que el vertice (en pantalla, y crece hacia abajo)
+  const caida = Math.atan(0.1) * 180 / Math.PI;
+  cerca(angulo(p(0, -10), p(100, 0), p(200, -10)), 180 + 2 * caida, 1e-9);
+  cerca(angulo(p(0, -10), p(100, 0), p(200, 10)), 180, 1e-9);
+});
+
 // Maquina de mentira: suelo claro, poste central y dos brazos negros con caida conocida.
 function maquina(caidaIzq, caidaDer) {
   const W = 1536, H = 2048, d = new Uint8ClampedArray(W * H * 4).fill(190);
@@ -27,7 +34,7 @@ function maquina(caidaIzq, caidaDer) {
   return { d, W, H };
 }
 
-for (const [i, j] of [[20, 20], [8, 12], [2, 1]]) {
+for (const [i, j] of [[20, 20], [8, 12], [2, 1], [-3, -2], [-8, -7]]) {
   test(`detecta brazos con caidas de ${i} y ${j} grados`, () => {
     const { d, W, H } = maquina(i, j);
     const det = detectar(d, W, H);

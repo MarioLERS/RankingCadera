@@ -1,8 +1,12 @@
 // Geometria y deteccion automatica de los brazos de la maquina. Sin DOM: se prueba con node.
 
+// Angulo INFERIOR en el vertice, aunque pase de 180 (en pantalla, y crece hacia abajo).
 export function angulo(a, v, b) {
   const ax = a.x - v.x, ay = a.y - v.y, bx = b.x - v.x, by = b.y - v.y;
-  return Math.atan2(Math.abs(ax * by - ay * bx), ax * bx + ay * by) * 180 / Math.PI;
+  const menor = Math.atan2(Math.abs(ax * by - ay * bx), ax * bx + ay * by) * 180 / Math.PI;
+  // si la bisectriz del angulo menor mira hacia arriba, el inferior es el otro
+  const bisectrizY = ay / Math.hypot(ax, ay) + by / Math.hypot(bx, by);
+  return bisectrizY < -1e-9 ? 360 - menor : menor;
 }
 
 // Ajusta una recta al borde inferior de cada brazo. d = RGBA de la foto
@@ -69,7 +73,7 @@ export function detectar(d, W, H) {
         const pend = (q.y - p.y) / (q.dx - p.dx);   // caida por pixel hacia fuera
         const grados = Math.atan(pend) * 180 / Math.PI;
         const enCentro = p.y - pend * p.dx;
-        if (grados < -4 || grados > 38 || enCentro > base - u(0.018) || enCentro < base - u(0.1)) continue;
+        if (grados < -20 || grados > 38 || enCentro > base - u(0.018) || enCentro < base - u(0.1)) continue;
         const cols = new Set();
         for (const r of puntos) if (Math.abs(r.y - (p.y + pend * (r.dx - p.dx))) < 1.6) cols.add(r.dx);
         if (!mejor || cols.size > mejor.n) mejor = { n: cols.size, pend, b: enCentro };

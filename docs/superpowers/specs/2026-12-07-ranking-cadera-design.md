@@ -21,7 +21,7 @@ Colección `porteros`, un documento por portero:
 - `categoria`: IM, IF, CM, CF, JM, JF (Infantil, Cadete, Juvenil; Masculino, Femenino)
 - `equipo`: texto libre con sugerencias de los ya usados
 - `foto`: foto oficial reducida a JPEG de unos 400 px, guardada en el documento
-- `mediciones`: lista de `{id, fecha, angulo, creada}`; ángulo entre 0 y 180 con un decimal
+- `mediciones`: lista de `{id, fecha, angulo, creada}`; ángulo inferior, entre 0 y 270 con un decimal (puede pasar de 180)
 
 El sexo se deduce de la categoría, así no pueden contradecirse.
 

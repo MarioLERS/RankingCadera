@@ -8,12 +8,14 @@ test('parseAngulo toma el angulo y no el indice', () => {
   assert.equal(parseAngulo('1.163.9°'), 163.9);
   assert.equal(parseAngulo('1 · 139,1°\n'), 139.1);
   assert.equal(parseAngulo('95.0°'), 95);
+  assert.equal(parseAngulo('1 · 186.4°'), 186.4);
 });
 
 test('parseAngulo rechaza lecturas dudosas', () => {
   assert.equal(parseAngulo(''), null);
   assert.equal(parseAngulo('1587'), null);
   assert.equal(parseAngulo('958.7'), null);
+  assert.equal(parseAngulo('1 · 271.0°'), null);
 });
 
 function lienzo(w, h) {
