@@ -96,6 +96,8 @@ dialog h3 { font-size: 15px; margin: 18px 0 8px; }
 .foto-previa img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; }
 .lectura { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--muted); }
 .lectura img { height: 36px; border-radius: 4px; }
+.medidor { display: block; width: 100%; margin-top: 8px; border-radius: 6px; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#dlg-medicion { width: min(640px, 100% - 12px); max-height: calc(100dvh - 12px); padding: 16px 12px; }
 
 .ficha-cabecera { display: flex; align-items: center; gap: 14px; }
 .ficha-cabecera .avatar { width: 72px; height: 72px; flex: none; }

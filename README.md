@@ -38,6 +38,12 @@ Para cambiar el código común: borra el usuario de porteros, créalo de nuevo y
 - En Firestore > Reglas > Zona de pruebas: una escritura con el UID de porteros debe denegarse,
   y una lectura con un UID inventado también.
 
+## Medir
+
+En "Nueva medición": una foto con recuadro azul se lee sola. Una foto sin medir abre el medidor,
+que coloca las líneas en el borde inferior de los brazos; los puntos se arrastran y la cifra se puede escribir.
+La detección automática difiere de la medida manual unos 2° de media: revisar siempre.
+
 ## Tests
 
     npm test

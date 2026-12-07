@@ -94,6 +94,8 @@
         <input id="m-foto" type="file" accept="image/*" aria-describedby="m-lectura">
       </div>
       <div class="lectura"><img id="m-recorte" alt="Recuadro azul detectado" hidden><p id="m-lectura" role="status"></p></div>
+      <canvas id="m-medidor" class="medidor" tabindex="0" hidden
+        aria-label="Medidor de ángulo. Arrastra los tres puntos. Con teclado: 1, 2 o 3 elige punto y las flechas lo mueven."></canvas>
       <label for="m-angulo">Ángulo de apertura (grados)</label>
       <input id="m-angulo" inputmode="decimal" required autocomplete="off">
       <label for="m-fecha">Fecha</label>

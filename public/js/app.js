@@ -1,7 +1,9 @@
 import { crearStore, esDemo } from './store.js';
 import { CATEGORIAS, sexoDe, stats, ranking, ordenarMediciones } from './ranking.js';
 import { leerAngulo } from './ocr.js';
+import { prepararMedicion, montarMedidor } from './medidor.js';
 import { compas, grafico } from './chart.js';
+import { angulo } from './medir.js';
 
 const $ = s => document.querySelector(s);
 const SEXOS = { M: 'Masculino', F: 'Femenino' };
@@ -186,35 +188,55 @@ function abrirMedicion(porteroId = '', m = null) {
   $('#m-portero').disabled = !!m;
   $('#m-bloque-foto').hidden = !!m;
   $('#m-recorte').hidden = true;
+  $('#m-medidor').hidden = true;
   $('#m-lectura').textContent = '';
   $('#m-angulo').value = m ? numero.format(m.angulo) : '';
   $('#m-fecha').value = m?.fecha ?? hoy();
   $('#dlg-medicion').showModal();
+  $('#dlg-medicion').scrollTop = 0;
 }
 
+// Foto ya medida (recuadro azul): se lee la cifra. Foto sin medir: se abre el medidor.
 async function leerFoto(archivo) {
   const turno = ++lecturaActual;
   const boton = $('#form-medicion button.primario');
+  const estado = $('#m-lectura');
   boton.disabled = true;
   $('#m-angulo').value = '';
   $('#m-recorte').hidden = true;
-  $('#m-lectura').textContent = 'Leyendo la foto…';
-  let resultado = null;
-  try { resultado = await leerAngulo(archivo); } catch (e) { console.error(e); }
+  $('#m-medidor').hidden = true;
+  estado.textContent = 'Analizando la foto…';
+
+  let leido = null;
+  try { leido = await leerAngulo(archivo); } catch (e) { console.error(e); }
+  if (turno !== lecturaActual) return;
+  if (leido?.angulo != null) {
+    boton.disabled = false;
+    $('#m-recorte').src = leido.recorte;
+    $('#m-recorte').hidden = false;
+    $('#m-angulo').value = numero.format(leido.angulo);
+    estado.textContent = 'Comprueba que la cifra coincide antes de guardar.';
+    return;
+  }
+
+  let medicion = null;
+  try { medicion = await prepararMedicion(archivo); } catch (e) { console.error(e); }
   if (turno !== lecturaActual) return;
   boton.disabled = false;
-  if (resultado?.recorte) {
-    $('#m-recorte').src = resultado.recorte;
-    $('#m-recorte').hidden = false;
+  if (!medicion) {
+    estado.textContent = 'No puedo abrir esa imagen. Prueba con un JPG o PNG, o escribe la cifra.';
+    return;
   }
-  if (resultado?.angulo != null) {
-    $('#m-angulo').value = numero.format(resultado.angulo);
-    $('#m-lectura').textContent = 'Comprueba que la cifra coincide antes de guardar.';
-  } else {
-    $('#m-lectura').textContent = resultado && !resultado.recorte
-      ? 'No encuentro el recuadro azul. Escribe la cifra a mano.'
-      : 'No he podido leer la cifra. Escríbela a mano.';
-  }
+  const poner = grados => { $('#m-angulo').value = numero.format(grados); };
+  const lienzo = $('#m-medidor');
+  lienzo.hidden = false;
+  montarMedidor(lienzo, medicion, poner);
+  if (medicion.detectado) poner(angulo(...medicion.puntos));
+  estado.textContent = !medicion.detectado
+    ? 'No encuentro la máquina. Arrastra los tres puntos hasta los brazos y el centro.'
+    : medicion.fiable
+      ? 'Revisa las líneas sobre el borde inferior de los brazos y arrastra los puntos si hace falta.'
+      : 'Medición poco segura: ajusta los puntos antes de guardar.';
 }
 
 // ---------- Arranque ----------
@@ -294,9 +316,9 @@ function conectarEventos() {
     e.preventDefault();
     enviar(e.target, () => {
       const texto = $('#m-angulo').value.trim().replace('°', '').replace(',', '.');
-      const angulo = Math.round(Number(texto) * 10) / 10;
-      if (!texto || !(angulo > 0 && angulo <= 180)) throw aviso('El ángulo tiene que estar entre 0 y 180.');
-      const nueva = { angulo, fecha: $('#m-fecha').value };
+      const grados = Math.round(Number(texto) * 10) / 10;
+      if (!texto || !(grados > 0 && grados <= 180)) throw aviso('El ángulo tiene que estar entre 0 y 180.');
+      const nueva = { angulo: grados, fecha: $('#m-fecha').value };
       return store.guardarMedicion($('#m-portero').value, editandoMedicion ? { ...editandoMedicion, ...nueva } : nueva);
     });
   });
