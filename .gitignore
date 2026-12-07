@@ -1,2 +1,5 @@
 pruebas/
 .taste-skill/
+.firebase/
+*-debug.log
+.~lock.*

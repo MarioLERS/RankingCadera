@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAngulo, buscarRecuadro } from '../js/ocr.js';
+import { parseAngulo, buscarRecuadro } from '../public/js/ocr.js';
 
 test('parseAngulo toma el angulo y no el indice', () => {
   assert.equal(parseAngulo('1 · 158.7°'), 158.7);

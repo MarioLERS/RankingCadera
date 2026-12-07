@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stats, ranking, sexoDe } from '../js/ranking.js';
+import { stats, ranking, sexoDe } from '../public/js/ranking.js';
 
 const m = (fecha, angulo, creada = 0) => ({ fecha, angulo, creada });
 const p = (nombre, mediciones, categoria = 'CM', equipo = 'A') => ({ id: nombre, nombre, categoria, equipo, mediciones });
