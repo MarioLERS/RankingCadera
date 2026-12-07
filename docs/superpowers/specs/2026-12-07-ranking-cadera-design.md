@@ -68,3 +68,10 @@ Negro y blanco del club, azul de la medición como acento, escudo en la cabecera
 ## Pasos manuales de Jordi
 Crear el proyecto Firebase y las dos cuentas (guiado paso a paso).
 
+
+## Cambio de enfoque: acceso por categoría (sustituye a "Acceso y permisos")
+- Una cuenta y un código por categoría; enlace `?c=XX`. Desaparece el código común.
+- Cada categoría lee solo sus porteros (con fichas) y `resumen/top`.
+- `resumen/top`: cinco primeros de cada orden (todas las categorías y géneros; empates en el 5º incluidos),
+  con puesto, foto reducida, nombre, categoría y cifra. Sin historial. Lo publica la web del entrenador.
+- Porteros: pestañas "Mi categoría" (filtro de equipo) y "Top 5 global". Entrenadores: como antes.

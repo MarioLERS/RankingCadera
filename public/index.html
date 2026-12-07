@@ -16,7 +16,8 @@
   <main id="acceso" class="acceso" hidden>
     <img src="escudo.png" alt="Escudo del Balonmano Dominicos Zaragoza" width="120" height="126">
     <h1>Ranking de movilidad de cadera<br>Dominicos 26-27</h1>
-    <form id="form-codigo">
+    <p id="acceso-categoria" class="acceso-categoria"></p>
+    <form id="form-codigo" hidden>
       <label for="codigo">Código de acceso</label>
       <input id="codigo" type="password" autocomplete="current-password" required>
       <button class="primario">Entrar</button>
@@ -42,6 +43,10 @@
       <div id="acciones" class="acciones" hidden>
         <button type="button" id="nueva-medicion" class="primario">Nueva medición</button>
         <button type="button" id="nuevo-portero">Nuevo portero</button>
+      </div>
+      <div class="vistas ordenes" role="group" aria-label="Ver" hidden>
+        <button type="button" data-vista="categoria" aria-pressed="true">Mi categoría</button>
+        <button type="button" data-vista="top" aria-pressed="false">Top 5 global</button>
       </div>
       <div class="ordenes" role="group" aria-label="Ordenar por">
         <button type="button" data-orden="actual" aria-pressed="true">Rango movimiento cadera</button>

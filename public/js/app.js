@@ -1,5 +1,6 @@
 import { crearStore, esDemo } from './store.js';
-import { CATEGORIAS, sexoDe, stats, ranking, ordenarMediciones } from './ranking.js';
+import { CATEGORIAS, sexoDe, stats, ranking, ordenarMediciones, resumenTop } from './ranking.js';
+import { categoriaDeEnlace } from './roles.js';
 import { leerAngulo } from './ocr.js';
 import { prepararMedicion, montarMedidor } from './medidor.js';
 import { compas, grafico } from './chart.js';
@@ -40,9 +41,56 @@ function avatar(p) {
 
 let store, porteros = [], admin = false, orden = 'actual', dejarDeEscuchar = null, fichaId = null, cargado = false;
 const filtros = { categoria: '', equipo: '', sexo: '' };
+const enlace = categoriaDeEnlace(location.search);   // ?c=IM
+let miCategoria = null, vista = 'categoria', top = null, dejarTop = null, publicando = Promise.resolve(), firmaTop = null;
+
+const podio = pos => (pos !== null && pos <= 3 ? `podio puesto-${pos}` : '');
+const quien = p => h('span', { className: 'quien' },
+  h('b', {}, p.nombre),
+  h('small', {}, CATEGORIAS[p.categoria] ?? p.categoria));
+
+// Fila del Top 5 global: sin ficha ni historial.
+function filaTop({ pos, valor, ...p }) {
+  return h('li', { className: podio(pos) }, h('div', { className: 'fila fila-top' },
+    h('span', { className: 'pos' }, String(pos)),
+    avatar(p),
+    quien(p),
+    h('span', { className: 'cifras' }, h('strong', {}, orden === 'actual' ? grados(valor) : mejora(valor)))));
+}
+
+function pintarTop() {
+  const lista = top?.listas?.[orden] ?? [];
+  $('#estado').textContent = top === undefined ? 'Cargando…'
+    : lista.length === 0 ? 'Todavía no hay datos para este Top 5.' : '';
+  $('#lista').replaceChildren(...lista.map(filaTop));
+}
+
+// El entrenador mantiene al dia el resumen que leen los porteros, con fotos reducidas.
+async function miniatura(foto) {
+  if (!foto) return '';
+  const img = await createImageBitmap(await (await fetch(foto)).blob());
+  const c = h('canvas', { width: 120, height: 120 });
+  c.getContext('2d').drawImage(img, 0, 0, 120, 120);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+
+function publicarTop() {
+  const listas = resumenTop(porteros);
+  const firma = JSON.stringify(Object.values(listas).map(l =>
+    l.map(f => [f.id, f.pos, f.nombre, f.categoria, f.valor, f.foto.length, f.foto.slice(-24)])));
+  publicando = publicando.then(async () => {
+    if (firma === firmaTop) return;
+    for (const f of Object.values(listas).flat()) f.foto = await miniatura(f.foto);
+    await store.publicarTop({ listas, firma });
+    firmaTop = firma;
+  }).catch(e => console.error('No se ha podido actualizar el Top 5', e));
+}
 
 // ---------- Ranking ----------
 function pintar() {
+  const verTop = !admin && vista === 'top';
+  $('.filtros').hidden = verTop;
+  if (verTop) return pintarTop();
   const equipos = [...new Set(porteros.map(p => p.equipo))].sort((a, b) => a.localeCompare(b, 'es'));
   if (cargado && filtros.equipo && !equipos.includes(filtros.equipo)) filtros.equipo = '';
   $('#f-equipo').replaceChildren(h('option', { value: '' }, 'Equipo'), ...equipos.map(e => h('option', { value: e }, e)));
@@ -51,7 +99,7 @@ function pintar() {
 
   const filas = ranking(porteros, orden, filtros);
   $('#estado').textContent = !cargado ? 'Cargando…'
-    : porteros.length === 0 ? (admin ? 'Todavía no hay porteros. Empieza con «Nuevo portero».' : 'Todavía no hay porteros.')
+    : porteros.length === 0 ? (admin ? 'Todavía no hay porteros. Empieza con «Nuevo portero».' : 'Todavía no hay porteros en tu categoría.')
     : filas.length === 0 ? 'Ningún portero con estos filtros.' : '';
   $('#nueva-medicion').disabled = porteros.length === 0;
 
@@ -60,12 +108,10 @@ function pintar() {
       ? [h('strong', {}, grados(s.actual)), mejora(s.mejoraAnterior)]
       : [h('strong', {}, mejora(orden === 'primera' ? s.mejoraPrimera : s.mejoraAnterior)),
         h('span', { className: 'igual' }, grados(s.actual))];
-    return h('li', { className: pos <= 3 && pos !== null ? `podio puesto-${pos}` : '' }, h('button', { type: 'button', className: 'fila', onclick: () => abrirFicha(portero.id) },
+    return h('li', { className: podio(pos) }, h('button', { type: 'button', className: 'fila', onclick: () => abrirFicha(portero.id) },
       h('span', { className: 'pos' }, pos === null ? '—' : String(pos)),
       avatar(portero),
-      h('span', { className: 'quien' },
-        h('b', {}, portero.nombre),
-        h('small', {}, CATEGORIAS[portero.categoria] ?? portero.categoria)),
+      quien(portero),
       s.actual === null ? h('span', { className: 'compas' }) : compas(s.actual),
       h('span', { className: 'cifras' }, ...cifras)));
   }));
@@ -261,11 +307,14 @@ function conectarEventos() {
   $('#nuevo-portero').addEventListener('click', () => abrirPortero());
   $('#nueva-medicion').addEventListener('click', () => abrirMedicion());
   $('#salir').addEventListener('click', () => store.salir());
+  for (const boton of document.querySelectorAll('[data-vista]')) {
+    boton.addEventListener('click', () => { ponerVista(boton.dataset.vista); pintar(); });
+  }
 
   $('#cambiar-acceso').addEventListener('click', () => {
     const aAdmin = $('#form-admin').hidden;
     $('#form-admin').hidden = !aAdmin;
-    $('#form-codigo').hidden = aAdmin;
+    $('#form-codigo').hidden = aAdmin || !enlace;
     $('#cambiar-acceso').textContent = aAdmin ? 'Soy portero' : 'Soy el entrenador';
     $('#error-acceso').textContent = '';
   });
@@ -280,7 +329,7 @@ function conectarEventos() {
   };
   $('#form-codigo').addEventListener('submit', e => {
     e.preventDefault();
-    entrar(() => store.entrarCodigo($('#codigo').value.trim()), 'Código incorrecto.');
+    entrar(() => store.entrarCodigo(enlace, $('#codigo').value.trim()), 'Código incorrecto.');
   });
   $('#form-admin').addEventListener('submit', e => {
     e.preventDefault();
@@ -335,12 +384,37 @@ function conectarEventos() {
   });
 }
 
+function ponerVista(nueva) {
+  vista = nueva;
+  for (const b of document.querySelectorAll('[data-vista]')) b.setAttribute('aria-pressed', String(b.dataset.vista === nueva));
+}
+
+// Pantalla de entrada: codigo si el enlace es de una categoria; si no, solo entrenadores.
+function prepararAcceso() {
+  $('#acceso-categoria').textContent = enlace ? CATEGORIAS[enlace] : 'Porteros: entrad con el enlace de vuestra categoría.';
+  $('#form-codigo').hidden = !enlace;
+  $('#form-admin').hidden = !!enlace;
+  $('#cambiar-acceso').hidden = !enlace;
+  $('#cambiar-acceso').textContent = 'Soy el entrenador';
+}
+
 function alCambiarSesion(sesion) {
+  // abrir el enlace de otra categoria pide su codigo
+  if (sesion && !sesion.admin && enlace && sesion.categoria !== enlace) return store.salir();
   dejarDeEscuchar?.();
-  dejarDeEscuchar = null;
+  dejarTop?.();
+  dejarDeEscuchar = dejarTop = null;
   porteros = [];
   cargado = false;
   admin = !!sesion?.admin;
+  miCategoria = sesion?.categoria ?? null;
+  top = undefined;
+  firmaTop = null;
+  ponerVista('categoria');
+  $('.vistas').hidden = admin;
+  $('#f-categoria').hidden = $('#f-sexo').hidden = !admin;
+  filtros.categoria = filtros.equipo = filtros.sexo = '';
+  $('#f-categoria').value = $('#f-sexo').value = '';
   $('#acceso').hidden = !!sesion;
   $('#app').hidden = !sesion;
   $('#acciones').hidden = !admin;
@@ -348,12 +422,26 @@ function alCambiarSesion(sesion) {
   if (!sesion) {
     $('#form-codigo').reset();
     $('#form-admin').reset();
+    prepararAcceso();
     return;
   }
   pintar();
-  dejarDeEscuchar = store.escuchar(
-    datos => { porteros = datos; cargado = true; pintar(); },
-    e => { console.error(e); $('#estado').textContent = 'No se pueden cargar los datos. Recarga la página.'; });
+  const fallo = e => { console.error(e); $('#estado').textContent = 'No se pueden cargar los datos. Recarga la página.'; };
+  // primero el resumen publicado, para no reescribirlo si no ha cambiado
+  let escuchando = false;
+  const escucharPorteros = () => {
+    if (escuchando) return;
+    escuchando = true;
+    dejarDeEscuchar = store.escuchar(miCategoria,
+      datos => { porteros = datos; cargado = true; pintar(); if (admin) publicarTop(); }, fallo);
+  };
+  dejarTop = store.escucharTop(doc => {
+    top = doc;
+    firmaTop = doc?.firma ?? firmaTop;
+    if (admin) escucharPorteros();
+    else if (vista === 'top') pintar();
+  }, e => { console.error(e); top = null; if (admin) escucharPorteros(); });
+  if (!admin) escucharPorteros();
 }
 
 conectarEventos();
@@ -365,6 +453,7 @@ try {
   console.error(e);
   $('#acceso').hidden = false;
   $('#form-codigo').hidden = true;
+  $('#form-admin').hidden = true;
   $('#cambiar-acceso').hidden = true;
   $('#error-acceso').textContent = e.message === 'sin-configurar'
     ? 'Falta conectar Firebase (ver README). Para probar la web sin él, añade ?demo a la dirección.'

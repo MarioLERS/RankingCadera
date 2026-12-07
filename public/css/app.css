@@ -40,6 +40,7 @@ label { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 500; }
 .acceso form { text-align: left; }
 .acceso form button { width: 100%; margin-top: 16px; }
 .acceso > .enlace { margin-top: 20px; }
+.acceso-categoria { margin: -8px 0 8px; color: var(--muted); font-weight: 500; }
 
 .cabecera {
   display: flex; align-items: center; gap: 12px; background: var(--surface); border-bottom: 1px solid var(--border);
@@ -149,3 +150,9 @@ dialog h3 { font-size: 15px; margin: 18px 0 8px; }
 .podio .avatar { box-shadow: 0 0 0 2px var(--medalla); }
 .podio .igual { color: #4a4e55; }
 @media (hover: hover) { .podio .fila:hover { background: rgb(255 255 255 / .35); } }
+
+.vistas { grid-template-columns: 1fr 1fr; margin-bottom: 8px; }
+.filtros { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; }
+.fila-top { grid-template-columns: 26px 52px minmax(0, 1fr) auto; }
+@media (max-width: 480px) { .fila-top { grid-template-columns: 20px 48px minmax(0, 1fr) auto; } }
+.filtros[hidden] ~ .lista { margin-top: 8px; }

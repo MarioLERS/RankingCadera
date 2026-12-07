@@ -1,4 +1,6 @@
-import { FIREBASE, EMAIL_PORTEROS } from './config.js';
+import { FIREBASE } from './config.js';
+import { rolDe, emailDe, categoriaDeEnlace } from './roles.js';
+import { resumenTop } from './ranking.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.10.0';
 const nuevoId = () => crypto.randomUUID();
@@ -28,12 +30,22 @@ export async function crearStore() {
   });
 
   return {
-    entrarCodigo: codigo => auth.signInWithEmailAndPassword(a, EMAIL_PORTEROS, codigo),
+    entrarCodigo: (categoria, codigo) => auth.signInWithEmailAndPassword(a, emailDe(categoria), codigo),
     entrarAdmin: (email, clave) => auth.signInWithEmailAndPassword(a, email, clave),
     salir: () => auth.signOut(a),
-    alCambiarSesion: cb => auth.onAuthStateChanged(a, u => cb(u ? { admin: u.email !== EMAIL_PORTEROS } : null)),
-    escuchar: (cb, error) => fs.onSnapshot(fs.collection(db, 'porteros'),
-      s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), error),
+    alCambiarSesion: cb => auth.onAuthStateChanged(a, u => {
+      const rol = u ? rolDe(u.email) : null;
+      if (u && !rol) return auth.signOut(a);   // la cuenta comun antigua ya no vale
+      cb(rol);
+    }),
+    // categoria null = todos (entrenador); las reglas impiden a un portero pedir otra cosa.
+    escuchar: (categoria, cb, error) => {
+      const todos = fs.collection(db, 'porteros');
+      return fs.onSnapshot(categoria ? fs.query(todos, fs.where('categoria', '==', categoria)) : todos,
+        s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), error);
+    },
+    escucharTop: (cb, error) => fs.onSnapshot(fs.doc(db, 'resumen', 'top'), s => cb(s.data() ?? null), error),
+    publicarTop: top => fs.setDoc(fs.doc(db, 'resumen', 'top'), top),
     guardarPortero: p => {
       const id = p.id ?? nuevoId();
       return fs.runTransaction(db, async t => {
@@ -59,16 +71,18 @@ function storeDemo() {
     ['Portero Cinco', 'JM', 'Juvenil A', med(147.6)],
     ['Portera Seis', 'CF', 'Cadete A', []],
   ].map(([nombre, categoria, equipo, mediciones]) => ({ id: nuevoId(), nombre, categoria, equipo, foto: '', mediciones }));
-  let sesion = null, alSesion = () => {}, alDatos = () => {};
-  const emitir = () => alDatos(structuredClone(porteros));
-  const entrar = async admin => { sesion = { admin }; alSesion(sesion); };
+  let sesion = null, alSesion = () => {}, alDatos = () => {}, publicado = null, soloDe = null;
+  const emitir = () => alDatos(structuredClone(porteros.filter(p => !soloDe || p.categoria === soloDe)));
+  const entrar = async rol => { sesion = rol; alSesion(sesion); };
   const enPortero = (id, f) => { porteros = porteros.map(p => (p.id === id ? f(p) : p)); emitir(); };
   return {
-    entrarCodigo: () => entrar(false),
-    entrarAdmin: () => entrar(true),
+    entrarCodigo: () => entrar({ admin: false, categoria: categoriaDeEnlace(location.search) }),
+    entrarAdmin: () => entrar({ admin: true, categoria: null }),
     salir: async () => { sesion = null; alSesion(null); },
     alCambiarSesion: cb => { alSesion = cb; cb(sesion); },
-    escuchar: cb => { alDatos = cb; emitir(); return () => { alDatos = () => {}; }; },
+    escuchar: (categoria, cb) => { soloDe = categoria; alDatos = cb; emitir(); return () => { alDatos = () => {}; }; },
+    escucharTop: cb => { cb(publicado ?? { listas: resumenTop(porteros) }); return () => {}; },
+    publicarTop: async top => { publicado = top; },
     guardarPortero: async p => {
       if (porteros.some(x => x.id === p.id)) return enPortero(p.id, x => ({ ...x, ...campos(p) }));
       porteros.push({ id: nuevoId(), ...campos(p), mediciones: [] });

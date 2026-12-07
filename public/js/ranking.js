@@ -43,3 +43,12 @@ export function ranking(porteros, orden = 'actual', filtros = {}) {
   });
   return filas;
 }
+
+// Lo unico que ven los porteros de otras categorias: los cinco primeros de cada orden.
+export function resumenTop(porteros) {
+  const lista = orden => ranking(porteros, orden)
+    .filter(f => f.pos !== null && f.pos <= 5)
+    .map(({ pos, portero: p, valor }) =>
+      ({ id: p.id, pos, nombre: p.nombre, categoria: p.categoria, foto: p.foto ?? '', valor }));
+  return { actual: lista('actual'), primera: lista('primera'), anterior: lista('anterior') };
+}
